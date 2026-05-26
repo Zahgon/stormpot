@@ -22,16 +22,17 @@ import stormpot.Poolable;
  * @param <T> The concrete poolable type.
  */
 public final class RefillSlot<T extends Poolable> {
-  final BSlot<T> slot;
-  volatile RefillSlot<T> next;
 
-  RefillSlot(BSlot<T> slot) {
-    this.slot = slot;
-  }
+    final BSlot<T> slot;
 
-  @Override
-  public String toString() {
-    return "RefillSlot@" + Integer.toHexString(System.identityHashCode(this)) + "[slot=" + slot + ", next=" +
-            (next == null ? "<null>" : "RefillSlot@" + Integer.toHexString(System.identityHashCode(this))) + "]";
-  }
+    volatile RefillSlot<T> next;
+
+    RefillSlot(BSlot<T> slot) {
+        this.slot = slot;
+    }
+
+    @Override
+    public String toString() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

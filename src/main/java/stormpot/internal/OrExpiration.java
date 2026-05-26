@@ -18,7 +18,6 @@ package stormpot.internal;
 import stormpot.Expiration;
 import stormpot.Poolable;
 import stormpot.SlotInfo;
-
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -33,25 +32,26 @@ import java.util.concurrent.TimeUnit;
  * @since 2.4
  */
 public final class OrExpiration<T extends Poolable> implements Expiration<T> {
-  private final Expiration<T> firstExpiration;
-  private final Expiration<T> secondExpiration;
 
-  /**
-   * Create a new instance with the given two expirations.
-   * @param firstExpiration The first expiration to check.
-   * @param secondExpiration The second expiration to check.
-   */
-  public OrExpiration(Expiration<T> firstExpiration, Expiration<T> secondExpiration) {
-    this.firstExpiration = firstExpiration;
-    this.secondExpiration = secondExpiration;
-  }
+    private final Expiration<T> firstExpiration;
 
-  /**
-   * Returns {@code true} if any of the given {@link Expiration} has expired.
-   */
-  @Override
-  public boolean hasExpired(SlotInfo<? extends T> info) throws Exception {
-    return firstExpiration.hasExpired(info)
-            || secondExpiration.hasExpired(info);
-  }
+    private final Expiration<T> secondExpiration;
+
+    /**
+     * Create a new instance with the given two expirations.
+     * @param firstExpiration The first expiration to check.
+     * @param secondExpiration The second expiration to check.
+     */
+    public OrExpiration(Expiration<T> firstExpiration, Expiration<T> secondExpiration) {
+        this.firstExpiration = firstExpiration;
+        this.secondExpiration = secondExpiration;
+    }
+
+    /**
+     * Returns {@code true} if any of the given {@link Expiration} has expired.
+     */
+    @Override
+    public boolean hasExpired(SlotInfo<? extends T> info) throws Exception {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

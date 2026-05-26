@@ -18,7 +18,6 @@ package stormpot.internal;
 import stormpot.Expiration;
 import stormpot.Poolable;
 import stormpot.SlotInfo;
-
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -28,29 +27,26 @@ import java.util.concurrent.TimeUnit;
  * @param <T> The concrete poolable type.
  */
 public final class EveryExpiration<T extends Poolable> implements Expiration<T> {
-  private final Expiration<T> innerExpiration;
-  private final TimeSpreadExpiration<T> timeExpiration;
 
-  /**
-   * Create an instance of the combinator with the given configuration.
-   *
-   * @param innerExpiration The inner expiration to wrap.
-   * @param fromTime The lower expiration time bound.
-   * @param toTime The upper expiration time bound.
-   * @param unit The time unit of the bounds.
-   */
-  public EveryExpiration(Expiration<T> innerExpiration, long fromTime, long toTime, TimeUnit unit) {
-    this.innerExpiration = innerExpiration;
-    timeExpiration = new TimeSpreadExpiration<>(fromTime, toTime, unit);
-  }
+    private final Expiration<T> innerExpiration;
 
-  @Override
-  public boolean hasExpired(SlotInfo<? extends T> info) throws Exception {
-    if (timeExpiration.hasExpired(info)) {
-      // Time-bsaed expiration triggered. Push deadline out.
-      info.setStamp(info.getStamp() + timeExpiration.computeExpirationDeadline());
-      return innerExpiration.hasExpired(info);
+    private final TimeSpreadExpiration<T> timeExpiration;
+
+    /**
+     * Create an instance of the combinator with the given configuration.
+     *
+     * @param innerExpiration The inner expiration to wrap.
+     * @param fromTime The lower expiration time bound.
+     * @param toTime The upper expiration time bound.
+     * @param unit The time unit of the bounds.
+     */
+    public EveryExpiration(Expiration<T> innerExpiration, long fromTime, long toTime, TimeUnit unit) {
+        this.innerExpiration = innerExpiration;
+        timeExpiration = new TimeSpreadExpiration<>(fromTime, toTime, unit);
     }
-    return false;
-  }
+
+    @Override
+    public boolean hasExpired(SlotInfo<? extends T> info) throws Exception {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

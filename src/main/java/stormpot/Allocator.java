@@ -16,7 +16,6 @@
 package stormpot;
 
 import stormpot.internal.PoolBuilderImpl;
-
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -45,128 +44,111 @@ import java.util.concurrent.CompletionStage;
  * When a pool is {@linkplain Pool#shutdown() shut down}, its background
  * allocation thread may be interrupted, and this thread may be interacting
  * with the allocator instance when this happens.
- * 
+ *
  * @author Chris Vest
  * @see stormpot.Reallocator
  * @param <T> any type that implements Poolable.
  */
 public interface Allocator<T extends Poolable> {
 
-  /**
-   * Create a fresh new instance of T for the given slot.
-   * <p>
-   * The returned {@link Poolable} must obey the contract that, when
-   * {@link Poolable#release()} is called on it, it must delegate
-   * the call onto the {@link Slot#release(Poolable)} method of the here
-   * given slot object.
-   * <p>
-   * Exceptions thrown by this method may propagate out through the
-   * {@link Pool#claim(Timeout) claim} method of a pool, in the form of being
-   * wrapped inside a {@link PoolException}. Pools must be able to handle these
-   * exceptions in a sane manner, and are guaranteed to return to a working
-   * state if an Allocator stops throwing exceptions from its allocation methods.
-   *
-   * @param slot The slot the pool wish to allocate an object for.
-   * Implementers do not need to concern themselves with the details of a
-   * pools slot objects. They just have to call release on them as the
-   * protocol demands.
-   * @return A newly created instance of T. Never {@code null}.
-   * @throws Exception If the allocation fails.
-   */
-  T allocate(Slot slot) throws Exception;
+    /**
+     * Create a fresh new instance of T for the given slot.
+     * <p>
+     * The returned {@link Poolable} must obey the contract that, when
+     * {@link Poolable#release()} is called on it, it must delegate
+     * the call onto the {@link Slot#release(Poolable)} method of the here
+     * given slot object.
+     * <p>
+     * Exceptions thrown by this method may propagate out through the
+     * {@link Pool#claim(Timeout) claim} method of a pool, in the form of being
+     * wrapped inside a {@link PoolException}. Pools must be able to handle these
+     * exceptions in a sane manner, and are guaranteed to return to a working
+     * state if an Allocator stops throwing exceptions from its allocation methods.
+     *
+     * @param slot The slot the pool wish to allocate an object for.
+     * Implementers do not need to concern themselves with the details of a
+     * pools slot objects. They just have to call release on them as the
+     * protocol demands.
+     * @return A newly created instance of T. Never {@code null}.
+     * @throws Exception If the allocation fails.
+     */
+    T allocate(Slot slot) throws Exception;
 
-  /**
-   * Start the task of creating a fresh new instance of T for the given slot.
-   * <p>
-   * The returned {@link CompletionStage} must eventually either complete
-   * and produce a {@link Poolable}, or an {@link Exception}, or be cancelled.
-   * <p>
-   * This method works as if a separate thread is started to call the
-   * {@link #allocate(Slot)} method, and return the result or error through
-   * the returned {@link CompletionStage}.
-   *
-   * @param slot The slot the pool wish to allocate an object for.
-   * Implementers do not need to concern themselves with the details of a
-   * pools slot objects. They just have to call release on them as the
-   * protocol demands.
-   * @return A {@link CompletionStage} for the asynchronous allocation.
-   * Never {@code null}.
-   * @see #allocate(Slot)
-   * @since 4.2
-   */
-  default CompletionStage<T> allocateAsync(Slot slot) {
-    CompletableFuture<T> task = new CompletableFuture<>();
-    PoolBuilderImpl.THREAD_BUILDER.start(() -> {
-      try {
-        task.complete(allocate(slot));
-      } catch (Throwable e) {
-        task.completeExceptionally(e);
-      }
-    });
-    return task;
-  }
+    /**
+     * Start the task of creating a fresh new instance of T for the given slot.
+     * <p>
+     * The returned {@link CompletionStage} must eventually either complete
+     * and produce a {@link Poolable}, or an {@link Exception}, or be cancelled.
+     * <p>
+     * This method works as if a separate thread is started to call the
+     * {@link #allocate(Slot)} method, and return the result or error through
+     * the returned {@link CompletionStage}.
+     *
+     * @param slot The slot the pool wish to allocate an object for.
+     * Implementers do not need to concern themselves with the details of a
+     * pools slot objects. They just have to call release on them as the
+     * protocol demands.
+     * @return A {@link CompletionStage} for the asynchronous allocation.
+     * Never {@code null}.
+     * @see #allocate(Slot)
+     * @since 4.2
+     */
+    default CompletionStage<T> allocateAsync(Slot slot) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Deallocate, if applicable, the given Poolable and free any resources
-   * associated with it.
-   * <p>
-   * This is an opportunity to close any connections or files, flush buffers,
-   * empty caches or what ever might need to be done to completely free any
-   * resources represented by this Poolable.
-   * <p>
-   * Note that a Poolable must never touch its slot object after it has been
-   * deallocated.
-   * <p>
-   * Pools, on the other hand, will guarantee that the same object is never
-   * deallocated more than once.
-   * <p>
-   * Note that pools will always silently swallow exceptions thrown by the
-   * deallocate method. They do this because there is no knowing whether the
-   * deallocation of an object will be done synchronously by a thread calling
-   * {@link Poolable#release() release} on a Poolable, or asynchronously by
-   * a clean-up thread inside the pool.
-   * <p>
-   * Deallocation from the release of an expired object, and deallocation from
-   * the shutdown procedure of a {@link Pool} behave the same way in this
-   * regard. They will both silently swallow any exception thrown.
-   * <p>
-   * On the other hand, pools are guaranteed to otherwise correctly deal with
-   * any exception that might be thrown. The shutdown procedure will still
-   * complete, and release will still maintain the internal data structures of
-   * the pool to make the slot available for new allocations.
-   * <p>
-   * If you need to somehow specially deal with the exceptions thrown by the
-   * deallocation of objects, then you should do this in the allocator itself,
-   * or in a wrapper around your allocator.
-   *
-   * @param poolable The non-null Poolable instance to be deallocated.
-   * @throws Exception if the deallocation encounters an error.
-   */
-  void deallocate(T poolable) throws Exception;
+    /**
+     * Deallocate, if applicable, the given Poolable and free any resources
+     * associated with it.
+     * <p>
+     * This is an opportunity to close any connections or files, flush buffers,
+     * empty caches or what ever might need to be done to completely free any
+     * resources represented by this Poolable.
+     * <p>
+     * Note that a Poolable must never touch its slot object after it has been
+     * deallocated.
+     * <p>
+     * Pools, on the other hand, will guarantee that the same object is never
+     * deallocated more than once.
+     * <p>
+     * Note that pools will always silently swallow exceptions thrown by the
+     * deallocate method. They do this because there is no knowing whether the
+     * deallocation of an object will be done synchronously by a thread calling
+     * {@link Poolable#release() release} on a Poolable, or asynchronously by
+     * a clean-up thread inside the pool.
+     * <p>
+     * Deallocation from the release of an expired object, and deallocation from
+     * the shutdown procedure of a {@link Pool} behave the same way in this
+     * regard. They will both silently swallow any exception thrown.
+     * <p>
+     * On the other hand, pools are guaranteed to otherwise correctly deal with
+     * any exception that might be thrown. The shutdown procedure will still
+     * complete, and release will still maintain the internal data structures of
+     * the pool to make the slot available for new allocations.
+     * <p>
+     * If you need to somehow specially deal with the exceptions thrown by the
+     * deallocation of objects, then you should do this in the allocator itself,
+     * or in a wrapper around your allocator.
+     *
+     * @param poolable The non-null Poolable instance to be deallocated.
+     * @throws Exception if the deallocation encounters an error.
+     */
+    void deallocate(T poolable) throws Exception;
 
-  /**
-   * Start the task to deallocate, if applicable, the given Poolable and
-   * free any resources associated with it.
-   * <p>
-   * This method works as if a new thread is started to call the
-   * {@link #deallocate(Poolable)}, and produce {@code null} or any thrown
-   * exception upon completion.
-   *
-   * @param poolable The non-null Poolable instance to be deallocated.
-   * @return a {@link CompletionStage} that completes when the deallocation is done.
-   * @see #deallocate(Poolable)
-   * @since 4.2
-   */
-  default CompletionStage<Void> deallocateAsync(T poolable) {
-    CompletableFuture<Void> task = new CompletableFuture<>();
-    PoolBuilderImpl.THREAD_BUILDER.start(() -> {
-      try {
-        deallocate(poolable);
-        task.complete(null);
-      } catch (Throwable e) {
-        task.completeExceptionally(e);
-      }
-    });
-    return task;
-  }
+    /**
+     * Start the task to deallocate, if applicable, the given Poolable and
+     * free any resources associated with it.
+     * <p>
+     * This method works as if a new thread is started to call the
+     * {@link #deallocate(Poolable)}, and produce {@code null} or any thrown
+     * exception upon completion.
+     *
+     * @param poolable The non-null Poolable instance to be deallocated.
+     * @return a {@link CompletionStage} that completes when the deallocation is done.
+     * @see #deallocate(Poolable)
+     * @since 4.2
+     */
+    default CompletionStage<Void> deallocateAsync(T poolable) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

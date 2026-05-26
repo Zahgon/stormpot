@@ -20,7 +20,6 @@ import stormpot.MetricsRecorder;
 import stormpot.Poolable;
 import stormpot.Reallocator;
 import stormpot.Slot;
-
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
 
@@ -29,67 +28,51 @@ import java.util.concurrent.CompletionStage;
  * @param <T> The concrete poolable type.
  */
 public class ReallocatingAdaptor<T extends Poolable> implements Reallocator<T> {
-  final Allocator<T> allocator;
 
-  /**
-   * Adapt the given {@link Allocator} into a {@link Reallocator}.
-   * @param allocator The allocator to adapt.
-   */
-  public ReallocatingAdaptor(Allocator<T> allocator) {
-    this.allocator = Objects.requireNonNull(allocator, "allocator");
-  }
+    final Allocator<T> allocator;
 
-  static <T extends Poolable> Reallocator<T> adapt(
-          Allocator<T> allocator, MetricsRecorder metricsRecorder) {
-    if (metricsRecorder == null) {
-      if (allocator instanceof Reallocator) {
-        return (Reallocator<T>) allocator;
-      }
-      return new ReallocatingAdaptor<>(allocator);
-    } else {
-      if (allocator instanceof Reallocator) {
-        return new TimingReallocatorAdaptor<>(
-                (Reallocator<T>) allocator, metricsRecorder);
-      }
-      return new TimingReallocatingAdaptor<>(allocator, metricsRecorder);
+    /**
+     * Adapt the given {@link Allocator} into a {@link Reallocator}.
+     * @param allocator The allocator to adapt.
+     */
+    public ReallocatingAdaptor(Allocator<T> allocator) {
+        this.allocator = Objects.requireNonNull(allocator, "allocator");
     }
-  }
 
-  @Override
-  public T reallocate(Slot slot, T poolable) throws Exception {
-    try {
-      allocator.deallocate(poolable);
-    } catch (Throwable ignore) { // NOPMD
-      // ignored as per specification
+    static <T extends Poolable> Reallocator<T> adapt(Allocator<T> allocator, MetricsRecorder metricsRecorder) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return allocator.allocate(slot);
-  }
 
-  @Override
-  public T allocate(Slot slot) throws Exception {
-    return allocator.allocate(slot);
-  }
+    @Override
+    public T reallocate(Slot slot, T poolable) throws Exception {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public void deallocate(T poolable) throws Exception {
-    allocator.deallocate(poolable);
-  }
+    @Override
+    public T allocate(Slot slot) throws Exception {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public CompletionStage<Void> deallocateAsync(T poolable) {
-    return allocator.deallocateAsync(poolable);
-  }
+    @Override
+    public void deallocate(T poolable) throws Exception {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public CompletionStage<T> allocateAsync(Slot slot) {
-    return allocator.allocateAsync(slot);
-  }
+    @Override
+    public CompletionStage<Void> deallocateAsync(T poolable) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Unwrap this adaptor to reveal the underlying {@link Allocator}.
-   * @return The allocator adapted by this reallocator.
-   */
-  public Allocator<T> unwrap() {
-    return allocator;
-  }
+    @Override
+    public CompletionStage<T> allocateAsync(Slot slot) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Unwrap this adaptor to reveal the underlying {@link Allocator}.
+     * @return The allocator adapted by this reallocator.
+     */
+    public Allocator<T> unwrap() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

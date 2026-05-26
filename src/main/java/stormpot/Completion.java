@@ -16,7 +16,6 @@
 package stormpot;
 
 import stormpot.internal.StackCompletion;
-
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
 import java.util.concurrent.ForkJoinPool;
@@ -44,65 +43,62 @@ import java.util.function.Consumer;
  * @see Pool#shutdown()
  */
 public interface Completion extends ManagedBlocker, Flow.Publisher<Void> {
-  /**
-   * Translate the given {@link CompletionStage} into a Stormpot {@code Completion}.
-   *
-   * @param stage The {@link CompletionStage}.
-   * @return A {@link Completion} that completes when the given stage completes.
-   */
-  static Completion from(CompletionStage<?> stage) {
-    StackCompletion completion = new StackCompletion();
-    stage.whenComplete((v, e) -> completion.complete());
-    return completion;
-  }
 
-  /**
-   * Create a completion using the given callback handler.
-   * The {@link Consumer} argument will be given a {@link Runnable} instance,
-   * which will complete the {@link Completion} when the {@link Runnable#run()} method is called.
-   *
-   * @param completionCallback The handler controlling the completion.
-   * @return A {@link Completion} that completes when the given {@link Runnable#run()} method is called.
-   */
-  static Completion from(Consumer<Runnable> completionCallback) {
-    StackCompletion completion = new StackCompletion();
-    completionCallback.accept(completion::complete);
-    return completion;
-  }
-  
-  /**
-   * Causes the current thread to wait until the completion is finished,
-   * or the thread is {@link Thread#interrupt() interrupted}, or the specified
-   * waiting time elapses.
-   * <p>
-   * If the task represented by this completion has already completed,
-   * the method immediately returns {@code true}.
-   * <p>
-   * If the current thread already has its interrupted status set upon entry
-   * to this method, or the thread is interrupted while waiting, then an
-   * {@link InterruptedException} is thrown and the current threads interrupted
-   * status is cleared.
-   * <p>
-   * If the specified waiting time elapses, then the method returns {@code false}.
-   *
-   * @param timeout The timeout delimiting the maximum time to wait for the
-   * task to complete. Timeouts with zero or negative values will cause the
-   * method to return immediately.
-   * @return {@code true} if the task represented by this completion
-   * completed within the specified waiting time, or was already complete upon
-   * entry to this method; or {@code false} if the specified Timeout
-   * elapsed before the task could finish.
-   * @throws InterruptedException if the current thread is interrupted while
-   * waiting.
-   * @throws IllegalArgumentException if the provided {@code timeout} parameter is
-   * {@code null}.
-   */
-  boolean await(Timeout timeout) throws InterruptedException;
+    /**
+     * Translate the given {@link CompletionStage} into a Stormpot {@code Completion}.
+     *
+     * @param stage The {@link CompletionStage}.
+     * @return A {@link Completion} that completes when the given stage completes.
+     */
+    static Completion from(CompletionStage<?> stage) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Immediately return whether the completion has completed or not.
-   *
-   * @return {@code true} if this completion has completed, otherwise {@code false}.
-   */
-  boolean isCompleted();
+    /**
+     * Create a completion using the given callback handler.
+     * The {@link Consumer} argument will be given a {@link Runnable} instance,
+     * which will complete the {@link Completion} when the {@link Runnable#run()} method is called.
+     *
+     * @param completionCallback The handler controlling the completion.
+     * @return A {@link Completion} that completes when the given {@link Runnable#run()} method is called.
+     */
+    static Completion from(Consumer<Runnable> completionCallback) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Causes the current thread to wait until the completion is finished,
+     * or the thread is {@link Thread#interrupt() interrupted}, or the specified
+     * waiting time elapses.
+     * <p>
+     * If the task represented by this completion has already completed,
+     * the method immediately returns {@code true}.
+     * <p>
+     * If the current thread already has its interrupted status set upon entry
+     * to this method, or the thread is interrupted while waiting, then an
+     * {@link InterruptedException} is thrown and the current threads interrupted
+     * status is cleared.
+     * <p>
+     * If the specified waiting time elapses, then the method returns {@code false}.
+     *
+     * @param timeout The timeout delimiting the maximum time to wait for the
+     * task to complete. Timeouts with zero or negative values will cause the
+     * method to return immediately.
+     * @return {@code true} if the task represented by this completion
+     * completed within the specified waiting time, or was already complete upon
+     * entry to this method; or {@code false} if the specified Timeout
+     * elapsed before the task could finish.
+     * @throws InterruptedException if the current thread is interrupted while
+     * waiting.
+     * @throws IllegalArgumentException if the provided {@code timeout} parameter is
+     * {@code null}.
+     */
+    boolean await(Timeout timeout) throws InterruptedException;
+
+    /**
+     * Immediately return whether the completion has completed or not.
+     *
+     * @return {@code true} if this completion has completed, otherwise {@code false}.
+     */
+    boolean isCompleted();
 }

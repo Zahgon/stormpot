@@ -26,7 +26,6 @@ import stormpot.PoolException;
 import stormpot.PoolTap;
 import stormpot.Poolable;
 import stormpot.Timeout;
-
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.Objects;
@@ -53,391 +52,312 @@ import java.util.concurrent.TimeUnit;
  * @param <T> The type of {@link Poolable} managed by this pool.
  */
 public final class BlazePool<T extends Poolable> implements Pool<T>, ManagedPool {
-  private static final VarHandle SHUTDOWN;
-  private static final VarHandle VIRT_THR_TAP;
 
-  static {
-    try {
-      MethodHandles.Lookup lookup = MethodHandles.lookup();
-      SHUTDOWN = lookup.findVarHandle(BlazePool.class, "shutdown", boolean.class)
-              .withInvokeExactBehavior();
-      VIRT_THR_TAP = lookup.findVarHandle(BlazePool.class, "virtualThreadSafeTap",
-              BlazePoolVirtualThreadSafeTap.class).withInvokeExactBehavior();
-    } catch (NoSuchFieldException | IllegalAccessException e) {
-      throw new AssertionError("Failed to initialise the shutdown VarHandle.", e);
+    private static final VarHandle SHUTDOWN;
+
+    private static final VarHandle VIRT_THR_TAP;
+
+    static {
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.lookup();
+            SHUTDOWN = lookup.findVarHandle(BlazePool.class, "shutdown", boolean.class).withInvokeExactBehavior();
+            VIRT_THR_TAP = lookup.findVarHandle(BlazePool.class, "virtualThreadSafeTap", BlazePoolVirtualThreadSafeTap.class).withInvokeExactBehavior();
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new AssertionError("Failed to initialise the shutdown VarHandle.", e);
+        }
     }
-  }
 
-  private static final Exception SHUTDOWN_POISON = new PoisonException("Stormpot Poison: Shutdown");
-  static final Exception EXPLICIT_EXPIRE_POISON = new PoisonException("Stormpot Poison: Expired");
+    private static final Exception SHUTDOWN_POISON = new PoisonException("Stormpot Poison: Shutdown");
 
-  private final LinkedTransferQueue<BSlot<T>> live;
-  private final RefillPile<T> disregardPile;
-  private final RefillPile<T> newAllocations;
-  private final AllocationController<T> allocator;
-  private final ThreadLocal<BSlotCache<T>> tlr;
-  private final Expiration<? super T> deallocRule;
-  private final MetricsRecorder metricsRecorder;
-  private final boolean optimizeForMemory;
-  @SuppressWarnings("unused") // Assigned via VarHandle
-  private volatile BlazePoolVirtualThreadSafeTap<T> virtualThreadSafeTap;
+    static final Exception EXPLICIT_EXPIRE_POISON = new PoisonException("Stormpot Poison: Expired");
 
-  /**
-   * A special slot used to signal that the pool has been shut down.
-   */
-  private final BSlot<T> poisonPill;
+    private final LinkedTransferQueue<BSlot<T>> live;
 
-  @SuppressWarnings("unused") // Accessed via VarHandle
-  private volatile boolean shutdown;
+    private final RefillPile<T> disregardPile;
 
-  /**
-   * Construct a new BlazePool instance based on the given {@link PoolBuilder}.
-   * @param builder The pool configuration to use.
-   * @param factory The allocation process that builds the {@link AllocationController} used by this pool.
-   */
-  public BlazePool(PoolBuilderImpl<T> builder, AllocationProcess factory) {
-    live = new LinkedTransferQueue<>();
-    disregardPile = new RefillPile<>(live);
-    newAllocations = new RefillPile<>(live);
-    optimizeForMemory = builder.isOptimizeForReducedMemoryUsage();
-    tlr = new ThreadLocalBSlotCache<>(optimizeForMemory);
-    poisonPill = new BSlot<>(live, null);
-    poisonPill.poison = SHUTDOWN_POISON;
-    deallocRule = builder.getExpiration();
-    metricsRecorder = builder.getMetricsRecorder();
-    allocator = factory.buildAllocationController(
-        live, disregardPile, newAllocations, builder, poisonPill);
-  }
+    private final RefillPile<T> newAllocations;
 
-  @Override
-  public T claim(Timeout timeout)
-      throws PoolException, InterruptedException {
-    return claim(timeout, tlr.get());
-  }
+    private final AllocationController<T> allocator;
 
-  @Override
-  public T tryClaim() throws PoolException {
-    return tryClaim(tlr.get());
-  }
+    private final ThreadLocal<BSlotCache<T>> tlr;
 
-  T claim(Timeout timeout, BSlotCache<T> cache)
-      throws PoolException, InterruptedException {
-    checkShutDown();
-    Objects.requireNonNull(timeout, "Timeout cannot be null.");
-    T obj = tlrClaim(cache);
-    if (obj != null) return obj;
-    // The thread-local claim failed, so we have to go through the slow-path.
-    return slowClaim(timeout, cache);
-  }
+    private final Expiration<? super T> deallocRule;
 
-  T tryClaim(BSlotCache<T> cache) throws PoolException {
-    checkShutDown();
-    T obj = tlrClaim(cache);
-    if (obj != null) return obj;
-    // The thread-local claim failed, so we have to go through the slow-path.
-    return slowClaim(cache);
-  }
+    private final MetricsRecorder metricsRecorder;
 
-  T tlrClaim(BSlotCache<T> cache) {
-    BSlot<T> slot = cache.slot;
-    // Note that the TLR slot at this point might have been tried by another
-    // thread, found to be expired, put on the dead-queue and deallocated.
-    // We handle this because slots always transition to the dead state before
-    // they are put on the dead-queue, and if they are dead, then the
-    // slot.live2claimTlr() call will fail.
-    // Then we will eventually find another slot from the live-queue that we
-    // can claim and make our new TLR slot.
-    if (slot != null && slot.live2claimTlr()) {
-      // Attempt the claim before checking the validity, because we might
-      // already have claimed it.
-      // If we checked validity before claiming, then we might find that it
-      // had expired, and throw it in the dead queue, causing a claimed
-      // Poolable to be deallocated before it is released.
-      if (isValid(slot, cache, true)) {
-        return slot.obj;
-      }
-      // We managed to tlr-claim the slot, but it turned out to be no good.
-      // That means we now have to transition it from tlr-claimed to dead.
-      // However, since we didn't pull it off of the live-queue, it might still
-      // be in the live-queue. And since it might be in the live-queue, it
-      // can't be put on the dead-queue. And since it can't be put on the
-      // dead-queue, it also cannot transition to the dead state.
-      // This effectively means that we have to transition it back to the live
-      // state, and then let some pull it off of the live-queue, check it
-      // again, and only then put it on the dead-queue.
-      // It's cumbersome, but we have to do it this way, in order to prevent
-      // duplicate entries in the queues. Otherwise we'd have a nasty memory
-      // leak on our hands.
+    private final boolean optimizeForMemory;
+
+    // Assigned via VarHandle
+    @SuppressWarnings("unused")
+    private volatile BlazePoolVirtualThreadSafeTap<T> virtualThreadSafeTap;
+
+    /**
+     * A special slot used to signal that the pool has been shut down.
+     */
+    private final BSlot<T> poisonPill;
+
+    // Accessed via VarHandle
+    @SuppressWarnings("unused")
+    private volatile boolean shutdown;
+
+    /**
+     * Construct a new BlazePool instance based on the given {@link PoolBuilder}.
+     * @param builder The pool configuration to use.
+     * @param factory The allocation process that builds the {@link AllocationController} used by this pool.
+     */
+    public BlazePool(PoolBuilderImpl<T> builder, AllocationProcess factory) {
+        live = new LinkedTransferQueue<>();
+        disregardPile = new RefillPile<>(live);
+        newAllocations = new RefillPile<>(live);
+        optimizeForMemory = builder.isOptimizeForReducedMemoryUsage();
+        tlr = new ThreadLocalBSlotCache<>(optimizeForMemory);
+        poisonPill = new BSlot<>(live, null);
+        poisonPill.poison = SHUTDOWN_POISON;
+        deallocRule = builder.getExpiration();
+        metricsRecorder = builder.getMetricsRecorder();
+        allocator = factory.buildAllocationController(live, disregardPile, newAllocations, builder, poisonPill);
     }
-    return null;
-  }
 
-  private T slowClaim(BSlotCache<T> cache) throws PoolException {
-    BSlot<T> slot;
-    slot = newAllocations.pop();
-    for (;;) {
-      if (slot == null) {
-        slot = live.poll();
-      }
-      if (slot == null) {
-        // No blocking when the queue is empty.
-        disregardPile.refill();
+    @Override
+    public T claim(Timeout timeout) throws PoolException, InterruptedException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public T tryClaim() throws PoolException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    T claim(Timeout timeout, BSlotCache<T> cache) throws PoolException, InterruptedException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    T tryClaim(BSlotCache<T> cache) throws PoolException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    T tlrClaim(BSlotCache<T> cache) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    private T slowClaim(BSlotCache<T> cache) throws PoolException {
+        BSlot<T> slot;
+        slot = newAllocations.pop();
+        for (; ; ) {
+            if (slot == null) {
+                slot = live.poll();
+            }
+            if (slot == null) {
+                // No blocking when the queue is empty.
+                disregardPile.refill();
+                return null;
+            } else if (slot.live2claim()) {
+                if (isValid(slot, cache, false)) {
+                    cache.slot = slot;
+                    return slot.obj;
+                }
+            } else {
+                disregardPile.push(slot);
+            }
+        }
+    }
+
+    private T slowClaim(Timeout timeout, BSlotCache<T> cache) throws PoolException, InterruptedException {
+        // The slow-path for claim is in its own method to allow the fast-path to
+        // inline separately. At this point, taking a performance hit is
+        // inevitable anyway, so we're allowed a bit more leeway.
+        BSlot<T> slot;
+        long startNanos = NanoClock.nanoTime();
+        long timeoutNanos = timeout.getTimeoutInBaseUnit();
+        long timeoutLeft = timeoutNanos;
+        TimeUnit baseUnit = timeout.getBaseUnit();
+        long maxWaitQuantum = baseUnit.convert(100, TimeUnit.MILLISECONDS);
+        do {
+            checkShutDown();
+            slot = newAllocations.pop();
+            if (slot == null) {
+                long pollWait = Math.min(timeoutLeft, maxWaitQuantum);
+                slot = live.poll(pollWait, baseUnit);
+            }
+            if (slot == null) {
+                disregardPile.refill();
+            } else if (slot.live2claim()) {
+                if (isValid(slot, cache, false)) {
+                    cache.slot = slot;
+                    return slot.obj;
+                }
+            } else {
+                disregardPile.push(slot);
+            }
+            timeoutLeft = NanoClock.timeoutLeft(startNanos, timeoutNanos);
+        } while (timeoutLeft > 0);
         return null;
-      } else if (slot.live2claim()) {
-        if (isValid(slot, cache, false)) {
-          cache.slot = slot;
-          return slot.obj;
+    }
+
+    void checkShutDown() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    private boolean isValid(BSlot<T> slot, BSlotCache<T> cache, boolean isTlr) {
+        if (slot.poison != null) {
+            handleUncommonInvalidation(slot, cache, isTlr);
+            return false;
         }
-      } else {
-        disregardPile.push(slot);
-      }
-    }
-  }
-
-  private T slowClaim(Timeout timeout, BSlotCache<T> cache) throws PoolException, InterruptedException {
-    // The slow-path for claim is in its own method to allow the fast-path to
-    // inline separately. At this point, taking a performance hit is
-    // inevitable anyway, so we're allowed a bit more leeway.
-    BSlot<T> slot;
-    long startNanos = NanoClock.nanoTime();
-    long timeoutNanos = timeout.getTimeoutInBaseUnit();
-    long timeoutLeft = timeoutNanos;
-    TimeUnit baseUnit = timeout.getBaseUnit();
-    long maxWaitQuantum = baseUnit.convert(100, TimeUnit.MILLISECONDS);
-    do {
-      checkShutDown();
-      slot = newAllocations.pop();
-      if (slot == null) {
-        long pollWait = Math.min(timeoutLeft, maxWaitQuantum);
-        slot = live.poll(pollWait, baseUnit);
-      }
-      if (slot == null) {
-        disregardPile.refill();
-      } else if (slot.live2claim()) {
-        if (isValid(slot, cache, false)) {
-          cache.slot = slot;
-          return slot.obj;
+        try {
+            if (deallocRule.hasExpired(slot)) {
+                handleCommonInvalidation(slot, cache, null);
+                return false;
+            }
+            return true;
+        } catch (Throwable ex) {
+            handleCommonInvalidation(slot, cache, ex);
+            return false;
         }
-      } else {
-        disregardPile.push(slot);
-      }
-
-      timeoutLeft = NanoClock.timeoutLeft(startNanos, timeoutNanos);
-    } while (timeoutLeft > 0);
-    return null;
-  }
-
-  void checkShutDown() {
-    if (isShutDown()) {
-      throw new IllegalStateException("Pool has been shut down");
-    }
-  }
-
-  private boolean isValid(BSlot<T> slot, BSlotCache<T> cache, boolean isTlr) {
-    if (slot.poison != null) {
-      handleUncommonInvalidation(slot, cache, isTlr);
-      return false;
     }
 
-    try {
-      if (deallocRule.hasExpired(slot)) {
-        handleCommonInvalidation(slot, cache, null);
-        return false;
-      }
-      return true;
-    } catch (Throwable ex) {
-      handleCommonInvalidation(slot, cache, ex);
-      return false;
+    private void handleUncommonInvalidation(BSlot<T> slot, BSlotCache<T> cache, boolean isTlr) {
+        Throwable poison = slot.poison;
+        if (poison == SHUTDOWN_POISON) {
+            // The poison pill means the pool has been shut down. The pill was
+            // transitioned from live to claimed just prior to this check, so we
+            // must transition it back to live and put it back into the live-queue
+            // before throwing our exception.
+            // Because we always throw when we see it, it will never become a
+            // tlr-slot, and so we don't need to worry about transitioning from
+            // tlr-claimed to live.
+            slot.claim2live();
+            live.offer(poisonPill);
+            throw new IllegalStateException("Pool has been shut down");
+        } else {
+            kill(slot, cache);
+            if (!isTlr && poison != EXPLICIT_EXPIRE_POISON) {
+                throw new PoolException("Allocation failed", poison);
+            }
+        }
     }
-  }
 
-  private void handleUncommonInvalidation(
-      BSlot<T> slot, BSlotCache<T> cache, boolean isTlr) {
-    Throwable poison = slot.poison;
-    if (poison == SHUTDOWN_POISON) {
-      // The poison pill means the pool has been shut down. The pill was
-      // transitioned from live to claimed just prior to this check, so we
-      // must transition it back to live and put it back into the live-queue
-      // before throwing our exception.
-      // Because we always throw when we see it, it will never become a
-      // tlr-slot, and so we don't need to worry about transitioning from
-      // tlr-claimed to live.
-      slot.claim2live();
-      live.offer(poisonPill);
-      throw new IllegalStateException("Pool has been shut down");
-    } else {
-      kill(slot, cache);
-      if (!isTlr && poison != EXPLICIT_EXPIRE_POISON) {
-        throw new PoolException("Allocation failed", poison);
-      }
+    private void handleCommonInvalidation(BSlot<T> slot, BSlotCache<T> cache, Throwable exception) {
+        kill(slot, cache);
+        if (exception != null) {
+            String msg = "Got exception when checking whether an object had expired";
+            throw new PoolException(msg, exception);
+        }
     }
-  }
 
-  private void handleCommonInvalidation(
-      BSlot<T> slot, BSlotCache<T> cache, Throwable exception) {
-    kill(slot, cache);
-    if (exception != null) {
-      String msg = "Got exception when checking whether an object had expired";
-      throw new PoolException(msg, exception);
+    private void kill(BSlot<T> slot, BSlotCache<T> cache) {
+        // The use of claim2dead() here ensures that we don't put slots into the
+        // dead-queue more than once. Many threads might have this as their
+        // TLR-slot and try to tlr-claim it, but only when a slot has been normally
+        // claimed, that is, pulled off the live-queue, can it be put into the
+        // dead-queue. This helps ensure that a slot will only ever be in at most
+        // one queue.
+        if (slot.isClaimed()) {
+            slot.claim2dead();
+            allocator.offerDeadSlot(slot);
+        } else {
+            slot.claimTlr2live();
+            cache.slot = null;
+        }
     }
-  }
 
-  private void kill(BSlot<T> slot, BSlotCache<T> cache) {
-    // The use of claim2dead() here ensures that we don't put slots into the
-    // dead-queue more than once. Many threads might have this as their
-    // TLR-slot and try to tlr-claim it, but only when a slot has been normally
-    // claimed, that is, pulled off the live-queue, can it be put into the
-    // dead-queue. This helps ensure that a slot will only ever be in at most
-    // one queue.
-    if (slot.isClaimed()) {
-      slot.claim2dead();
-      allocator.offerDeadSlot(slot);
-    } else {
-      slot.claimTlr2live();
-      cache.slot = null;
+    @Override
+    public Completion shutdown() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-  }
 
-  @Override
-  public Completion shutdown() {
-    SHUTDOWN.setOpaque(this, true);
-    return allocator.shutdown();
-  }
-
-  @Override
-  public Completion switchAllocator(Allocator<T> replacementAllocator) {
-    if (isShutDown()) {
-      return new StackCompletion(true);
+    @Override
+    public Completion switchAllocator(Allocator<T> replacementAllocator) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return allocator.switchAllocator(replacementAllocator);
-  }
 
-  @Override
-  public void setTargetSize(long size) {
-    if (size < 0) {
-      throw new IllegalArgumentException(
-          "Target pool size must be positive");
+    @Override
+    public void setTargetSize(long size) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    if (isShutDown()) {
-      return;
+
+    @Override
+    public long getTargetSize() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    allocator.setTargetSize(size);
-  }
 
-  @Override
-  public long getTargetSize() {
-    return allocator.getTargetSize();
-  }
-
-  @Override
-  public ManagedPool getManagedPool() {
-    return this;
-  }
-
-  @Override
-  public PoolTap<T> getThreadSafeTap() {
-    // We use a separate class to enforce encapsulation, which is
-    // probably the only reason anyone would want to use this method.
-    return new BlazePoolThreadSafeTap<>(this);
-  }
-
-  @SuppressWarnings("unchecked")
-  @Override
-  public PoolTap<T> getVirtualThreadSafeTap() {
-    var tap = virtualThreadSafeTap;
-    if (tap == null) {
-      tap = new BlazePoolVirtualThreadSafeTap<>(this, optimizeForMemory);
-      var tmp = (BlazePoolVirtualThreadSafeTap<T>) VIRT_THR_TAP.compareAndExchange(
-              this,
-              (BlazePoolVirtualThreadSafeTap<T>) null,
-              tap);
-      if (tmp != null) {
-        tap = tmp;
-      }
+    @Override
+    public ManagedPool getManagedPool() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return tap;
-  }
 
-  @Override
-  public PoolTap<T> getSingleThreadedTap() {
-    return new BlazePoolSingleThreadedTap<>(this, optimizeForMemory);
-  }
-
-  @Override
-  public long getAllocationCount() {
-    return allocator.getAllocationCount();
-  }
-
-  @Override
-  public long getFailedAllocationCount() {
-    return allocator.getFailedAllocationCount();
-  }
-
-  @Override
-  public boolean isShutDown() {
-    return (boolean) SHUTDOWN.getOpaque(this);
-  }
-
-  @Override
-  public double getObjectLifetimePercentile(double percentile) {
-    if (metricsRecorder == null) {
-      return Double.NaN;
+    @Override
+    public PoolTap<T> getThreadSafeTap() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return metricsRecorder.getObjectLifetimePercentile(percentile);
-  }
 
-  @Override
-  public double getAllocationLatencyPercentile(double percentile) {
-    if (metricsRecorder == null) {
-      return Double.NaN;
+    @SuppressWarnings("unchecked")
+    @Override
+    public PoolTap<T> getVirtualThreadSafeTap() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return metricsRecorder.getAllocationLatencyPercentile(percentile);
-  }
 
-  @Override
-  public double getAllocationFailureLatencyPercentile(double percentile) {
-    if (metricsRecorder == null) {
-      return Double.NaN;
+    @Override
+    public PoolTap<T> getSingleThreadedTap() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return metricsRecorder.getAllocationFailureLatencyPercentile(percentile);
-  }
 
-  @Override
-  public double getReallocationLatencyPercentile(double percentile) {
-    if (metricsRecorder == null) {
-      return Double.NaN;
+    @Override
+    public long getAllocationCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return metricsRecorder.getReallocationLatencyPercentile(percentile);
-  }
 
-  @Override
-  public double getReallocationFailureLatencyPercentile(double percentile) {
-    if (metricsRecorder == null) {
-      return Double.NaN;
+    @Override
+    public long getFailedAllocationCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return metricsRecorder.getReallocationFailurePercentile(percentile);
-  }
 
-  @Override
-  public double getDeallocationLatencyPercentile(double percentile) {
-    if (metricsRecorder == null) {
-      return Double.NaN;
+    @Override
+    public boolean isShutDown() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return metricsRecorder.getDeallocationLatencyPercentile(percentile);
-  }
 
-  @Override
-  public long getLeakedObjectsCount() {
-    return allocator.countLeakedObjects();
-  }
-  
-  @Override
-  public long getCurrentAllocatedCount() {
-    return allocator.allocatedSize();
-  }
-  
-  @Override
-  public long getCurrentInUseCount() {
-    return allocator.inUse();
-  }
+    @Override
+    public double getObjectLifetimePercentile(double percentile) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public double getAllocationLatencyPercentile(double percentile) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public double getAllocationFailureLatencyPercentile(double percentile) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public double getReallocationLatencyPercentile(double percentile) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public double getReallocationFailureLatencyPercentile(double percentile) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public double getDeallocationLatencyPercentile(double percentile) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long getLeakedObjectsCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long getCurrentAllocatedCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long getCurrentInUseCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

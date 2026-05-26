@@ -19,43 +19,21 @@ import stormpot.MetricsRecorder;
 import stormpot.Poolable;
 import stormpot.Reallocator;
 import stormpot.Slot;
-
 import java.util.concurrent.CompletionStage;
 
-final class TimingReallocatorAdaptor<T extends Poolable> extends TimingReallocatingAdaptor<T>
-    implements Reallocator<T> {
-  TimingReallocatorAdaptor(
-      Reallocator<T> allocator, MetricsRecorder metricsRecorder) {
-    super(allocator, metricsRecorder);
-  }
+final class TimingReallocatorAdaptor<T extends Poolable> extends TimingReallocatingAdaptor<T> implements Reallocator<T> {
 
-  @Override
-  public T reallocate(Slot slot, T poolable) throws Exception {
-    long start = start();
-    try {
-      T obj = ((Reallocator<T>) allocator).reallocate(slot, poolable);
-      metricsRecorder.recordReallocationLatencySampleMillis(elapsedMillis(start));
-      return obj;
-    } catch (Exception e) {
-      metricsRecorder.recordReallocationFailureLatencySampleMillis(elapsedMillis(start));
-      throw e;
+    TimingReallocatorAdaptor(Reallocator<T> allocator, MetricsRecorder metricsRecorder) {
+        super(allocator, metricsRecorder);
     }
-  }
 
-  @Override
-  public CompletionStage<T> reallocateAsync(Slot slot, T poolable) {
-    final long start = start();
-    CompletionStage<T> stage = ((Reallocator<T>) allocator).reallocateAsync(slot, poolable);
-    if (stage == null) {
-      metricsRecorder.recordReallocationFailureLatencySampleMillis(elapsedMillis(start));
-      return null;
+    @Override
+    public T reallocate(Slot slot, T poolable) throws Exception {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    return whenCompleteFirst(stage, (obj, e) -> {
-      if (obj == null) {
-        metricsRecorder.recordReallocationFailureLatencySampleMillis(elapsedMillis(start));
-      } else {
-        metricsRecorder.recordReallocationLatencySampleMillis(elapsedMillis(start));
-      }
-    });
-  }
+
+    @Override
+    public CompletionStage<T> reallocateAsync(Slot slot, T poolable) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

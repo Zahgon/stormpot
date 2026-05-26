@@ -24,34 +24,35 @@ import java.util.Objects;
  * interface, but doing so may make your code simpler.
  */
 public class BasePoolable implements Poolable {
-  /**
-   * The {@link Slot} representing this objects place in the pool.
-   * The slot is also the facade for client code to {@link Slot#expire(Poolable) explicitly expire}
-   * this object, and to {@link Slot#release(Poolable) release} this object back to the pool.
-   */
-  protected final Slot slot;
 
-  /**
-   * Build a {@link BasePoolable} for the given slot.
-   *
-   * @param slot The {@link Slot} that represents this objects place in the pool.
-   */
-  public BasePoolable(Slot slot) {
-    Objects.requireNonNull(slot, "The slot argument cannot be null.");
-    this.slot = slot;
-  }
+    /**
+     * The {@link Slot} representing this objects place in the pool.
+     * The slot is also the facade for client code to {@link Slot#expire(Poolable) explicitly expire}
+     * this object, and to {@link Slot#release(Poolable) release} this object back to the pool.
+     */
+    protected final Slot slot;
 
-  @Override
-  public void release() {
-    slot.release(this);
-  }
+    /**
+     * Build a {@link BasePoolable} for the given slot.
+     *
+     * @param slot The {@link Slot} that represents this objects place in the pool.
+     */
+    public BasePoolable(Slot slot) {
+        Objects.requireNonNull(slot, "The slot argument cannot be null.");
+        this.slot = slot;
+    }
 
-  /**
-   * Explicitly expire this object, such that it will not be claimed again once it is released.
-   *
-   * @see Slot#expire(Poolable)
-   */
-  public void expire() {
-    slot.expire(this);
-  }
+    @Override
+    public void release() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Explicitly expire this object, such that it will not be claimed again once it is released.
+     *
+     * @see Slot#expire(Poolable)
+     */
+    public void expire() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

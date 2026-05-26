@@ -16,9 +16,7 @@
 package stormpot.internal;
 
 import stormpot.Poolable;
-
 import java.util.concurrent.LinkedTransferQueue;
-
 import static stormpot.internal.AllocationProcessMode.DIRECT;
 import static stormpot.internal.AllocationProcessMode.INLINE;
 import static stormpot.internal.AllocationProcessMode.THREADED;
@@ -27,85 +25,48 @@ import static stormpot.internal.AllocationProcessMode.THREADED;
  * The allocation process represent the means of building pool-specific {@link AllocationController} instances.
  */
 public abstract class AllocationProcess {
-  /**
-   * Create an allocation process that create pool controllers that use dedicated background threads.
-   * @return The new allocation process.
-   */
-  public static AllocationProcess threaded() {
-    return new AllocationProcess(THREADED) {
-      @Override
-      <T extends Poolable> AllocationController<T> buildAllocationController(
-          LinkedTransferQueue<BSlot<T>> live,
-          RefillPile<T> disregardPile,
-          RefillPile<T> newAllocations,
-          PoolBuilderImpl<T> builder,
-          BSlot<T> poisonPill) {
-        return new ThreadedAllocationController<>(
-            live, disregardPile, newAllocations, builder, poisonPill);
-      }
-    };
-  }
 
-  /**
-   * Create an allocation process where all allocation and deallocation is performed in-line with the claim calls.
-   * @return The new allocation process.
-   */
-  public static AllocationProcess inline() {
-    return new AllocationProcess(INLINE) {
-      @Override
-      <T extends Poolable> AllocationController<T> buildAllocationController(
-          LinkedTransferQueue<BSlot<T>> live,
-          RefillPile<T> disregardPile,
-          RefillPile<T> newAllocations,
-          PoolBuilderImpl<T> builder,
-          BSlot<T> poisonPill) {
-        return new InlineAllocationController<>(
-            live, disregardPile, newAllocations, builder, poisonPill);
-      }
-    };
-  }
+    /**
+     * Create an allocation process that create pool controllers that use dedicated background threads.
+     * @return The new allocation process.
+     */
+    public static AllocationProcess threaded() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Create an allocation process where all the pooled objects are given up-front.
-   * @return The new allocation process.
-   */
-  public static AllocationProcess direct() {
-    return new AllocationProcess(DIRECT) {
-      @Override
-      <T extends Poolable> AllocationController<T> buildAllocationController(
-          LinkedTransferQueue<BSlot<T>> live,
-          RefillPile<T> disregardPile,
-          RefillPile<T> newAllocations,
-          PoolBuilderImpl<T> builder,
-          BSlot<T> poisonPill) {
-        return new DirectAllocationController<>(
-            live, disregardPile, builder, poisonPill);
-      }
-    };
-  }
+    /**
+     * Create an allocation process where all allocation and deallocation is performed in-line with the claim calls.
+     * @return The new allocation process.
+     */
+    public static AllocationProcess inline() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  private final AllocationProcessMode mode;
+    /**
+     * Create an allocation process where all the pooled objects are given up-front.
+     * @return The new allocation process.
+     */
+    public static AllocationProcess direct() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Create an allocation process with the given operating mode.
-   * @param mode The operating mode of this allocation process.
-   */
-  protected AllocationProcess(AllocationProcessMode mode) {
-    this.mode = mode;
-  }
+    private final AllocationProcessMode mode;
 
-  /**
-   * Get the operating mode of this allocation process.
-   * @return The operating mode.
-   */
-  public AllocationProcessMode getMode() {
-    return mode;
-  }
+    /**
+     * Create an allocation process with the given operating mode.
+     * @param mode The operating mode of this allocation process.
+     */
+    protected AllocationProcess(AllocationProcessMode mode) {
+        this.mode = mode;
+    }
 
-  abstract <T extends Poolable> AllocationController<T> buildAllocationController(
-      LinkedTransferQueue<BSlot<T>> live,
-      RefillPile<T> disregardPile,
-      RefillPile<T> newAllocations,
-      PoolBuilderImpl<T> builder,
-      BSlot<T> poisonPill);
+    /**
+     * Get the operating mode of this allocation process.
+     * @return The operating mode.
+     */
+    public AllocationProcessMode getMode() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    abstract <T extends Poolable> AllocationController<T> buildAllocationController(LinkedTransferQueue<BSlot<T>> live, RefillPile<T> disregardPile, RefillPile<T> newAllocations, PoolBuilderImpl<T> builder, BSlot<T> poisonPill);
 }

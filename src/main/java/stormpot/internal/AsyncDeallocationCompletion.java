@@ -16,34 +16,31 @@
 package stormpot.internal;
 
 import stormpot.Poolable;
-
 import java.util.function.Consumer;
 
 /**
  * Signals the completion of an asynchronous deallocation, and delivers the slot back to the main allocator thread.
  */
 public final class AsyncDeallocationCompletion implements Task {
-  final BSlot<? extends Poolable> slot;
-  private Consumer<BSlot<?>> andThen;
 
-  /**
-   * Create a new asynchronous deallocation completion.
-   *
-   * @param <T> The type of object that was deallocated.
-   * @param slot The slot that was deallocated.
-   * @param andThen And optional {@link Consumer} of {@linkplain BSlot} to run after this task has completed.
-   */
-  @SuppressWarnings("unchecked")
-  public <T extends Poolable> AsyncDeallocationCompletion(BSlot<T> slot, Consumer<BSlot<T>> andThen) {
-    this.slot = slot;
-    this.andThen = (Consumer<BSlot<?>>) (Consumer<?>) andThen;
-  }
+    final BSlot<? extends Poolable> slot;
 
-  void doComplete(BAllocThread<? extends Poolable> allocThread) {
-    allocThread.maybeReplacePriorGenerationSlot(slot);
-    if (andThen != null) {
-      andThen.accept(slot);
-      andThen = null;
+    private Consumer<BSlot<?>> andThen;
+
+    /**
+     * Create a new asynchronous deallocation completion.
+     *
+     * @param <T> The type of object that was deallocated.
+     * @param slot The slot that was deallocated.
+     * @param andThen And optional {@link Consumer} of {@linkplain BSlot} to run after this task has completed.
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends Poolable> AsyncDeallocationCompletion(BSlot<T> slot, Consumer<BSlot<T>> andThen) {
+        this.slot = slot;
+        this.andThen = (Consumer<BSlot<?>>) (Consumer<?>) andThen;
     }
-  }
+
+    void doComplete(BAllocThread<? extends Poolable> allocThread) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

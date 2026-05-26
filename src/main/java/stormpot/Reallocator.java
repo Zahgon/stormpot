@@ -16,7 +16,6 @@
 package stormpot;
 
 import stormpot.internal.PoolBuilderImpl;
-
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -41,74 +40,67 @@ import java.util.concurrent.CompletionStage;
  * @since 2.2
  */
 public interface Reallocator<T extends Poolable> extends Allocator<T> {
-  /**
-   * Possibly reallocate the given instance of T for the given slot, and
-   * return it if the reallocation was successful, or a fresh replacement if
-   * the instance could not be reallocated.
-   * <p>
-   * This method is effectively equivalent to the following:
-   * {@snippet class=Examples region=reallocatorExample}
-   *
-   * With the only difference that it may, if possible, reuse the given
-   * expired Poolable, either wholly or in part.
-   * <p>
-   * The state stored in the {@link stormpot.SlotInfo} for the object is reset
-   * upon reallocation, just like it would be in the case of a normal
-   * deallocation-allocation cycle.
-   * <p>
-   * Exceptions thrown by this method may propagate out through the
-   * {@link Pool#claim(Timeout) claim} method of a pool, in the form of being
-   * wrapped inside a {@link PoolException}. Pools must be able to handle these
-   * exceptions in a sane manner, and are guaranteed to return to a working
-   * state if a Reallocator stops throwing exceptions from its reallocate
-   * method.
-   * <p>
-   * Be aware that if the reallocation of an object fails with an exception,
-   * then no attempts will be made to explicitly deallocate that object. This
-   * way, a failed reallocation is implicitly understood to effectively be a
-   * successful deallocation.
-   *
-   * @param slot The slot the pool wish to allocate an object for.
-   * Implementers do not need to concern themselves with the details of a
-   * pools slot objects. They just have to call release on them as the
-   * protocol demands.
-   * @param poolable The non-null Poolable instance to be reallocated.
-   * @return A fresh or rejuvenated instance of T. Never {@code null}.
-   * @throws Exception If the allocation fails.
-   * @see #allocate(Slot)
-   * @see #deallocate(Poolable)
-   */
-  T reallocate(Slot slot, T poolable) throws Exception;
 
-  /**
-   * Start the task of reallocating the given instance of T for the given slot, and
-   * produce the new instance if the reallocation was successful, or a fresh replacement if
-   * the instance could not be reallocated.
-   * <p>
-   * This method works as if a new thread is started to call {@link #reallocate(Slot, Poolable)}.
-   *
-   * @param slot The slot the pool wish to allocate an object for.
-   * Implementers do not need to concern themselves with the details of a
-   * pools slot objects. They just have to call release on them as the
-   * protocol demands.
-   * @param poolable The non-null Poolable instance to be reallocated.
-   * @return A {@link CompletionStage} that completes with a fresh,
-   * or rejuvenated instance of T, or completes with an exception.
-   * Never {@code null}.
-   * @see #reallocate(Slot, Poolable)
-   * @see #allocate(Slot)
-   * @see #deallocate(Poolable)
-   * @since 4.2
-   */
-  default CompletionStage<T> reallocateAsync(Slot slot, T poolable) {
-    CompletableFuture<T> task = new CompletableFuture<>();
-    PoolBuilderImpl.THREAD_BUILDER.start(() -> {
-      try {
-        task.complete(reallocate(slot, poolable));
-      } catch (Throwable e) {
-        task.completeExceptionally(e);
-      }
-    });
-    return task;
-  }
+    /**
+     * Possibly reallocate the given instance of T for the given slot, and
+     * return it if the reallocation was successful, or a fresh replacement if
+     * the instance could not be reallocated.
+     * <p>
+     * This method is effectively equivalent to the following:
+     * {@snippet class=Examples region=reallocatorExample}
+     *
+     * With the only difference that it may, if possible, reuse the given
+     * expired Poolable, either wholly or in part.
+     * <p>
+     * The state stored in the {@link stormpot.SlotInfo} for the object is reset
+     * upon reallocation, just like it would be in the case of a normal
+     * deallocation-allocation cycle.
+     * <p>
+     * Exceptions thrown by this method may propagate out through the
+     * {@link Pool#claim(Timeout) claim} method of a pool, in the form of being
+     * wrapped inside a {@link PoolException}. Pools must be able to handle these
+     * exceptions in a sane manner, and are guaranteed to return to a working
+     * state if a Reallocator stops throwing exceptions from its reallocate
+     * method.
+     * <p>
+     * Be aware that if the reallocation of an object fails with an exception,
+     * then no attempts will be made to explicitly deallocate that object. This
+     * way, a failed reallocation is implicitly understood to effectively be a
+     * successful deallocation.
+     *
+     * @param slot The slot the pool wish to allocate an object for.
+     * Implementers do not need to concern themselves with the details of a
+     * pools slot objects. They just have to call release on them as the
+     * protocol demands.
+     * @param poolable The non-null Poolable instance to be reallocated.
+     * @return A fresh or rejuvenated instance of T. Never {@code null}.
+     * @throws Exception If the allocation fails.
+     * @see #allocate(Slot)
+     * @see #deallocate(Poolable)
+     */
+    T reallocate(Slot slot, T poolable) throws Exception;
+
+    /**
+     * Start the task of reallocating the given instance of T for the given slot, and
+     * produce the new instance if the reallocation was successful, or a fresh replacement if
+     * the instance could not be reallocated.
+     * <p>
+     * This method works as if a new thread is started to call {@link #reallocate(Slot, Poolable)}.
+     *
+     * @param slot The slot the pool wish to allocate an object for.
+     * Implementers do not need to concern themselves with the details of a
+     * pools slot objects. They just have to call release on them as the
+     * protocol demands.
+     * @param poolable The non-null Poolable instance to be reallocated.
+     * @return A {@link CompletionStage} that completes with a fresh,
+     * or rejuvenated instance of T, or completes with an exception.
+     * Never {@code null}.
+     * @see #reallocate(Slot, Poolable)
+     * @see #allocate(Slot)
+     * @see #deallocate(Poolable)
+     * @since 4.2
+     */
+    default CompletionStage<T> reallocateAsync(Slot slot, T poolable) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

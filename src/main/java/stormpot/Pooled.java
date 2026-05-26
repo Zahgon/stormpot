@@ -21,44 +21,45 @@ package stormpot;
  * @param <T> The type of object referenced by the {@link Pooled}.
  */
 public class Pooled<T> extends BasePoolable implements Poolable, AutoCloseable {
-  /**
-   * The object managed by this pooled instance.
-   *
-   * @deprecated Use {@link #getObject()} instead.
-   */
-  @Deprecated
-  public final T object;
 
-  /**
-   * Create a pooled object for the given slot and object to be pooled.
-   *
-   * @param slot The slot an object is being allocated for.
-   * @param object The object this pooled instance represents.
-   */
-  public Pooled(Slot slot, T object) {
-    super(slot);
-    this.object = object;
-  }
+    /**
+     * The object managed by this pooled instance.
+     *
+     * @deprecated Use {@link #getObject()} instead.
+     */
+    @Deprecated
+    public final T object;
 
-  /**
-   * Get the pooled object.
-   * @return The pooled object held by this {@link Pooled} reference.
-   */
-  public T getObject() {
-    return object;
-  }
+    /**
+     * Create a pooled object for the given slot and object to be pooled.
+     *
+     * @param slot The slot an object is being allocated for.
+     * @param object The object this pooled instance represents.
+     */
+    public Pooled(Slot slot, T object) {
+        super(slot);
+        this.object = object;
+    }
 
-  /**
-   * {@link Pooled} implements {@link AutoCloseable} as a convenient way to release
-   * claimed objects back to the pool, using the try-with-resources syntax.
-   */
-  @Override
-  public void close() {
-    release();
-  }
+    /**
+     * Get the pooled object.
+     * @return The pooled object held by this {@link Pooled} reference.
+     */
+    public T getObject() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public String toString() {
-    return "Pooled[" + object + "]";
-  }
+    /**
+     * {@link Pooled} implements {@link AutoCloseable} as a convenient way to release
+     * claimed objects back to the pool, using the try-with-resources syntax.
+     */
+    @Override
+    public void close() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public String toString() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

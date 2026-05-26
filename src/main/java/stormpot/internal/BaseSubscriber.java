@@ -19,22 +19,26 @@ import java.util.Objects;
 import java.util.concurrent.Flow;
 
 class BaseSubscriber implements Flow.Subscriber<Void> {
-  protected Flow.Subscription subscription;
 
-  @Override
-  public void onSubscribe(Flow.Subscription subscription) {
-    this.subscription = Objects.requireNonNull(subscription, "subscription");
-  }
+    protected Flow.Subscription subscription;
 
-  @Override
-  public void onNext(Void item) {
-  }
+    @Override
+    public void onSubscribe(Flow.Subscription subscription) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public void onError(Throwable throwable) {
-  }
+    @Override
+    public void onNext(Void item) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public void onComplete() {
-  }
+    @Override
+    public void onError(Throwable throwable) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public void onComplete() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

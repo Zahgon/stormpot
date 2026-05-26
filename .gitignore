@@ -13,3 +13,8 @@ stormpot.iml
 diag-*.png
 .attach_pid*
 dependency-reduced-pom.xml
+
+.aider*
+logs/
+.commit0_scripts/
+.github/workflows/

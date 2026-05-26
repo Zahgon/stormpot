@@ -35,90 +35,90 @@ import java.util.concurrent.TimeUnit;
  * @author Chris Vest
  */
 public final class Timeout {
-  static final Timeout ZERO_TIMEOUT = new Timeout(Duration.ZERO);
 
-  private final long timeout;
-  private final TimeUnit unit;
-  private final long timeoutBase;
-  
-  /**
-   * Construct a new timeout with the given value and unit. The unit cannot be
-   * {@code null}, but the timeout value is unrestricted. The meaning of a
-   * negative timeout value is specific to the implementation of the use site,
-   * but typically means that no amount of blocking or waiting is tolerated.
-   * @param timeout A numerical value for the timeout. Can be zero or negative,
-   * though the meaning is implementation specific.
-   * @param unit The unit of the timeout value. Never {@code null}.
-   */
-  public Timeout(long timeout, TimeUnit unit) {
-    Objects.requireNonNull(unit, "The TimeUnit cannot be null.");
-    this.timeout = timeout;
-    this.unit = unit;
-    this.timeoutBase = getBaseUnit().convert(timeout, unit);
-  }
+    static final Timeout ZERO_TIMEOUT = new Timeout(Duration.ZERO);
 
-  /**
-   * Construct a new timeout with the given duration.
-   * An exception will be thrown if the duration cannot be converted to a nanosecond quantity.
-   * The duration also cannot be {@code null}.
-   * Apart from these two, there are no restrictions on the duration.
-   * @param duration A duration to use for the timeout.
-   */
-  public Timeout(Duration duration) {
-    Objects.requireNonNull(duration, "Duration cannot be null.");
-    this.timeout = duration.toNanos();
-    this.unit = TimeUnit.NANOSECONDS;
-    this.timeoutBase = timeout;
-  }
+    private final long timeout;
 
-  /**
-   * Get the timeout value in terms of the {@link #getUnit() unit}.
-   * @return A numerical value of the timeout. Possibly zero or negative.
-   */
-  public long getTimeout() {
-    return timeout;
-  }
+    private final TimeUnit unit;
 
-  /**
-   * Get the unit for the {@link #getTimeout() timeout value}.
-   * @return The {@link TimeUnit} of the timeout value. Never {@code null}.
-   */
-  public TimeUnit getUnit() {
-    return unit;
-  }
+    private final long timeoutBase;
 
-  /**
-   * Get the timeout value in terms of the {@link #getBaseUnit() base unit}.
-   * @return A numerical value of the timeout. Possibly zero or negative.
-   */
-  public long getTimeoutInBaseUnit() {
-    return timeoutBase;
-  }
+    /**
+     * Construct a new timeout with the given value and unit. The unit cannot be
+     * {@code null}, but the timeout value is unrestricted. The meaning of a
+     * negative timeout value is specific to the implementation of the use site,
+     * but typically means that no amount of blocking or waiting is tolerated.
+     * @param timeout A numerical value for the timeout. Can be zero or negative,
+     * though the meaning is implementation specific.
+     * @param unit The unit of the timeout value. Never {@code null}.
+     */
+    public Timeout(long timeout, TimeUnit unit) {
+        Objects.requireNonNull(unit, "The TimeUnit cannot be null.");
+        this.timeout = timeout;
+        this.unit = unit;
+        this.timeoutBase = getBaseUnit().convert(timeout, unit);
+    }
 
-  /**
-   * Get the unit of precision for the underlying clock.
-   * @return TimeUnit The unit of precision used by the clock in this Timeout.
-   */
-  public TimeUnit getBaseUnit() {
-    return TimeUnit.NANOSECONDS;
-  }
+    /**
+     * Construct a new timeout with the given duration.
+     * An exception will be thrown if the duration cannot be converted to a nanosecond quantity.
+     * The duration also cannot be {@code null}.
+     * Apart from these two, there are no restrictions on the duration.
+     * @param duration A duration to use for the timeout.
+     */
+    public Timeout(Duration duration) {
+        Objects.requireNonNull(duration, "Duration cannot be null.");
+        this.timeout = duration.toNanos();
+        this.unit = TimeUnit.NANOSECONDS;
+        this.timeoutBase = timeout;
+    }
 
-  @Override
-  public int hashCode() {
-    return 31 * (1 + Long.hashCode(timeoutBase));
-  }
+    /**
+     * Get the timeout value in terms of the {@link #getUnit() unit}.
+     * @return A numerical value of the timeout. Possibly zero or negative.
+     */
+    public long getTimeout() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Timeouts of equivalent duration are equal, even if they were constructed
-   * with different units.
-   * @return {@code true} if this Timeout value is equal to the given
-   * Timeout value, {@code false} otherwise.
-   */
-  @Override
-  public boolean equals(Object obj) {
-      if (obj instanceof Timeout that) {
-        return this.timeoutBase == that.timeoutBase;
-      }
-    return false;
-  }
+    /**
+     * Get the unit for the {@link #getTimeout() timeout value}.
+     * @return The {@link TimeUnit} of the timeout value. Never {@code null}.
+     */
+    public TimeUnit getUnit() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Get the timeout value in terms of the {@link #getBaseUnit() base unit}.
+     * @return A numerical value of the timeout. Possibly zero or negative.
+     */
+    public long getTimeoutInBaseUnit() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Get the unit of precision for the underlying clock.
+     * @return TimeUnit The unit of precision used by the clock in this Timeout.
+     */
+    public TimeUnit getBaseUnit() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public int hashCode() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Timeouts of equivalent duration are equal, even if they were constructed
+     * with different units.
+     * @return {@code true} if this Timeout value is equal to the given
+     * Timeout value, {@code false} otherwise.
+     */
+    @Override
+    public boolean equals(Object obj) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

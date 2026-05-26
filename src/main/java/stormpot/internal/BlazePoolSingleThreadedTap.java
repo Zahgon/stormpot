@@ -32,28 +32,30 @@ import stormpot.Timeout;
  * @param <T> The poolable type.
  */
 public final class BlazePoolSingleThreadedTap<T extends Poolable> implements PoolTap<T> {
-  private final BlazePool<T> pool;
-  private final BSlotCache<T> cache;
 
-  /**
-   * Create a sequential (only usable by one thread at a time) tap for the given pool.
-   *
-   * @param pool              The pool to tap from.
-   * @param optimizeForMemory {@code true} to optimise for lower memory usage,
-   *                                     otherwise {@code false} to prioritize performance.
-   */
-  public BlazePoolSingleThreadedTap(BlazePool<T> pool, boolean optimizeForMemory) {
-    this.pool = pool;
-    cache = optimizeForMemory ? new BSlotCache<>() : new BSlotCachePadded<>();
-  }
+    private final BlazePool<T> pool;
 
-  @Override
-  public T claim(Timeout timeout) throws PoolException, InterruptedException {
-    return pool.claim(timeout, cache);
-  }
+    private final BSlotCache<T> cache;
 
-  @Override
-  public T tryClaim() {
-    return pool.tryClaim(cache);
-  }
+    /**
+     * Create a sequential (only usable by one thread at a time) tap for the given pool.
+     *
+     * @param pool              The pool to tap from.
+     * @param optimizeForMemory {@code true} to optimise for lower memory usage,
+     *                                     otherwise {@code false} to prioritize performance.
+     */
+    public BlazePoolSingleThreadedTap(BlazePool<T> pool, boolean optimizeForMemory) {
+        this.pool = pool;
+        cache = optimizeForMemory ? new BSlotCache<>() : new BSlotCachePadded<>();
+    }
+
+    @Override
+    public T claim(Timeout timeout) throws PoolException, InterruptedException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public T tryClaim() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

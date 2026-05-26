@@ -27,23 +27,24 @@ import stormpot.Timeout;
  * @param <T> The poolable type.
  */
 public final class BlazePoolThreadSafeTap<T extends Poolable> implements PoolTap<T> {
-  private final BlazePool<T> pool;
 
-  /**
-   * Create a thread-safe tap for the given pool.
-   * @param pool The pool to tap from.
-   */
-  public BlazePoolThreadSafeTap(BlazePool<T> pool) {
-    this.pool = pool;
-  }
+    private final BlazePool<T> pool;
 
-  @Override
-  public T claim(Timeout timeout) throws PoolException, InterruptedException {
-    return pool.claim(timeout);
-  }
+    /**
+     * Create a thread-safe tap for the given pool.
+     * @param pool The pool to tap from.
+     */
+    public BlazePoolThreadSafeTap(BlazePool<T> pool) {
+        this.pool = pool;
+    }
 
-  @Override
-  public T tryClaim() throws PoolException {
-    return pool.tryClaim();
-  }
+    @Override
+    public T claim(Timeout timeout) throws PoolException, InterruptedException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public T tryClaim() throws PoolException {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

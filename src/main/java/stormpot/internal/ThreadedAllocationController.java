@@ -18,7 +18,6 @@ package stormpot.internal;
 import stormpot.Allocator;
 import stormpot.Completion;
 import stormpot.Poolable;
-
 import java.util.concurrent.LinkedTransferQueue;
 import java.util.concurrent.ThreadFactory;
 
@@ -27,68 +26,65 @@ import java.util.concurrent.ThreadFactory;
  * @param <T> The concrete poolable type.
  */
 public final class ThreadedAllocationController<T extends Poolable> extends AllocationController<T> {
-  private final BAllocThread<T> allocator;
-  private final Thread allocatorThread;
 
-  ThreadedAllocationController(
-      LinkedTransferQueue<BSlot<T>> live,
-      RefillPile<T> disregardPile,
-      RefillPile<T> newAllocations,
-      PoolBuilderImpl<T> builder,
-      BSlot<T> poisonPill) {
-    allocator = new BAllocThread<>(live, disregardPile, newAllocations, builder, poisonPill);
-    ThreadFactory factory = builder.getThreadFactory();
-    allocatorThread = factory.newThread(allocator);
-    allocatorThread.start();
-  }
+    private final BAllocThread<T> allocator;
 
-  @Override
-  public Completion shutdown() {
-    return allocator.shutdown(allocatorThread);
-  }
+    private final Thread allocatorThread;
 
-  @Override
-  Completion switchAllocator(Allocator<T> replacementAllocator) {
-    return allocator.switchAllocator(replacementAllocator);
-  }
+    ThreadedAllocationController(LinkedTransferQueue<BSlot<T>> live, RefillPile<T> disregardPile, RefillPile<T> newAllocations, PoolBuilderImpl<T> builder, BSlot<T> poisonPill) {
+        allocator = new BAllocThread<>(live, disregardPile, newAllocations, builder, poisonPill);
+        ThreadFactory factory = builder.getThreadFactory();
+        allocatorThread = factory.newThread(allocator);
+        allocatorThread.start();
+    }
 
-  @Override
-  public void offerDeadSlot(BSlot<T> slot) {
-    allocator.offerDeadSlot(slot);
-  }
+    @Override
+    public Completion shutdown() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public void setTargetSize(long size) {
-    allocator.setTargetSize(size);
-  }
+    @Override
+    Completion switchAllocator(Allocator<T> replacementAllocator) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public long getTargetSize() {
-    return allocator.getTargetSize();
-  }
+    @Override
+    public void offerDeadSlot(BSlot<T> slot) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public long getAllocationCount() {
-    return allocator.getAllocationCount();
-  }
+    @Override
+    public void setTargetSize(long size) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public long getFailedAllocationCount() {
-    return allocator.getFailedAllocationCount();
-  }
+    @Override
+    public long getTargetSize() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  @Override
-  public long countLeakedObjects() {
-    return allocator.countLeakedObjects();
-  }
-  
-  @Override
-  public long allocatedSize() {
-    return allocator.allocatedSize();
-  }
-  
-  @Override
-  public long inUse() {
-    return allocator.inUse();
-  }
+    @Override
+    public long getAllocationCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long getFailedAllocationCount() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long countLeakedObjects() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long allocatedSize() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public long inUse() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

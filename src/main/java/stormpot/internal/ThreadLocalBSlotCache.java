@@ -18,14 +18,15 @@ package stormpot.internal;
 import stormpot.Poolable;
 
 final class ThreadLocalBSlotCache<T extends Poolable> extends ThreadLocal<BSlotCache<T>> {
-  private final boolean optimizeForMemory;
 
-  ThreadLocalBSlotCache(boolean optimizeForMemory) {
-    this.optimizeForMemory = optimizeForMemory;
-  }
+    private final boolean optimizeForMemory;
 
-  @Override
-  protected BSlotCache<T> initialValue() {
-    return optimizeForMemory ? new BSlotCache<>() : new BSlotCachePadded<>();
-  }
+    ThreadLocalBSlotCache(boolean optimizeForMemory) {
+        this.optimizeForMemory = optimizeForMemory;
+    }
+
+    @Override
+    protected BSlotCache<T> initialValue() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

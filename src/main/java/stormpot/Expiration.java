@@ -19,7 +19,6 @@ import stormpot.internal.EveryExpiration;
 import stormpot.internal.OrExpiration;
 import stormpot.internal.TimeExpiration;
 import stormpot.internal.TimeSpreadExpiration;
-
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -72,146 +71,146 @@ import java.util.concurrent.TimeUnit;
  * @author Chris Vest
  */
 public interface Expiration<T extends Poolable> {
-  /**
-   * Construct a new Expiration that will invalidate objects that are older
-   * than the exact provided span of time in the given unit.
-   * <p>
-   * This expiration does not make use of the
-   * {@linkplain SlotInfo#getStamp() slot info stamp}.
-   * <p>
-   * If the {@code time} is less than one, or the {@code unit} is {@code null},
-   * then an {@link IllegalArgumentException} will be thrown.
-   *
-   * @param time Poolables older than this, in the given unit, will
-   *            be considered expired. This value must be at least 1.
-   * @param unit The {@link TimeUnit} of the maximum permitted age.
-   *            Never {@code null}.
-   * @param <T> The type of {@link Poolable} to check.
-   * @return The specified time-based expiration policy.
-   */
-  static <T extends Poolable> Expiration<T> after(long time, TimeUnit unit) {
-    return new TimeExpiration<>(time, unit);
-  }
 
-  /**
-   * Construct a new Expiration that will invalidate objects that are older
-   * than the given lower bound, before they get older than the upper bound,
-   * in the given time unit.
-   * <p>
-   * The actual expiration time is chosen uniformly randomly within the
-   * given brackets, for each allocated object.
-   * <p>
-   * This expiration make use of the
-   * {@linkplain SlotInfo#getStamp() slot info stamp} for storing the target
-   * expiration timestamp.
-   * <p>
-   * If the {@code fromTime} is less than 1, the {@code toTime} is less than the
-   * {@code fromTime}, or the {@code unit} is {@code null}, then an
-   * {@link java.lang.IllegalArgumentException} will be thrown.
-   *
-   * @param fromTime Poolables younger than this, in the given unit, are not
-   *                 considered expired. This value must be at least 1.
-   * @param toTime Poolables older than this, in the given unit, are always
-   *               considered expired. This value must be greater than or equal
-   *               to the lowerBound.
-   * @param unit The {@link TimeUnit} of the bounds values. Never {@code null}.
-   * @param <T> The type of {@link Poolable} to check.
-   * @return The specified time-based expiration policy.
-   */
-  static <T extends Poolable> Expiration<T> after(
-      long fromTime, long toTime, TimeUnit unit) {
-    return new TimeSpreadExpiration<>(fromTime, toTime, unit);
-  }
+    /**
+     * Construct a new Expiration that will invalidate objects that are older
+     * than the exact provided span of time in the given unit.
+     * <p>
+     * This expiration does not make use of the
+     * {@linkplain SlotInfo#getStamp() slot info stamp}.
+     * <p>
+     * If the {@code time} is less than one, or the {@code unit} is {@code null},
+     * then an {@link IllegalArgumentException} will be thrown.
+     *
+     * @param time Poolables older than this, in the given unit, will
+     *            be considered expired. This value must be at least 1.
+     * @param unit The {@link TimeUnit} of the maximum permitted age.
+     *            Never {@code null}.
+     * @param <T> The type of {@link Poolable} to check.
+     * @return The specified time-based expiration policy.
+     */
+    static <T extends Poolable> Expiration<T> after(long time, TimeUnit unit) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Construct a new Expiration that never invalidates any objects.
-   * <p>
-   * This is useful for effectively disabling object expiration,
-   * for cases where that makes sense.
-   *
-   * @param <T> The type of {@link Poolable} to check.
-   * @return An expiration that never invalidates objects.
-   */
-  static <T extends Poolable> Expiration<T> never() {
-    return info -> false;
-  }
+    /**
+     * Construct a new Expiration that will invalidate objects that are older
+     * than the given lower bound, before they get older than the upper bound,
+     * in the given time unit.
+     * <p>
+     * The actual expiration time is chosen uniformly randomly within the
+     * given brackets, for each allocated object.
+     * <p>
+     * This expiration make use of the
+     * {@linkplain SlotInfo#getStamp() slot info stamp} for storing the target
+     * expiration timestamp.
+     * <p>
+     * If the {@code fromTime} is less than 1, the {@code toTime} is less than the
+     * {@code fromTime}, or the {@code unit} is {@code null}, then an
+     * {@link java.lang.IllegalArgumentException} will be thrown.
+     *
+     * @param fromTime Poolables younger than this, in the given unit, are not
+     *                 considered expired. This value must be at least 1.
+     * @param toTime Poolables older than this, in the given unit, are always
+     *               considered expired. This value must be greater than or equal
+     *               to the lowerBound.
+     * @param unit The {@link TimeUnit} of the bounds values. Never {@code null}.
+     * @param <T> The type of {@link Poolable} to check.
+     * @return The specified time-based expiration policy.
+     */
+    static <T extends Poolable> Expiration<T> after(long fromTime, long toTime, TimeUnit unit) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Construct a new Expiration that will invalidate objects if either this, or
-   * the given expiration, considers an object expired.
-   * <p>
-   * This is a short-circuiting combinator, such that if this expiration
-   * invalidates the object, then the other expiration will not be checked.
-   * <p>
-   * This makes it easy to have an expiration that expires both on time, and
-   * some other criteria.
-   *
-   * @param other The other expiration to compose with.
-   * @return A new expiration composed of this and the other expiration.
-   */
-  default Expiration<T> or(Expiration<T> other) {
-    return new OrExpiration<>(this, other);
-  }
+    /**
+     * Construct a new Expiration that never invalidates any objects.
+     * <p>
+     * This is useful for effectively disabling object expiration,
+     * for cases where that makes sense.
+     *
+     * @param <T> The type of {@link Poolable} to check.
+     * @return An expiration that never invalidates objects.
+     */
+    static <T extends Poolable> Expiration<T> never() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Construct a new Expiration that is composed of a time-based expiration and
-   * this one, such that this expiration is only consulted at most once within
-   * the given time period.
-   * <p>
-   * For instance, if an expiration is expensive, you can use this to only
-   * check it, say, every 5 seconds.
-   *
-   * @param time The time between checks.
-   * @param unit The unit of the time between checks.
-   * @return An expiration that only delegates to this one every so often.
-   */
-  default Expiration<T> every(long time, TimeUnit unit) {
-    return every(time, time, unit);
-  }
+    /**
+     * Construct a new Expiration that will invalidate objects if either this, or
+     * the given expiration, considers an object expired.
+     * <p>
+     * This is a short-circuiting combinator, such that if this expiration
+     * invalidates the object, then the other expiration will not be checked.
+     * <p>
+     * This makes it easy to have an expiration that expires both on time, and
+     * some other criteria.
+     *
+     * @param other The other expiration to compose with.
+     * @return A new expiration composed of this and the other expiration.
+     */
+    default Expiration<T> or(Expiration<T> other) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Construct a new Expiration that is composed of a time-based expiration and
-   * this one, such that this expiration is only consulted at most once within
-   * a time period based on the given {@code fromTime} and {@code toTime} brackets.
-   * <p>
-   * For instance, if an expiration is expensive, you can use this to only
-   * check it, say, every 5 to 10 seconds.
-   *
-   * @param fromTime The minimum amount of time before a check becomes necessary.
-   * @param toTime The maximum amount of time before a check becomes necessary.
-   * @param unit The unit of the time between checks.
-   * @return An expiration that only delegates to this one every so often.
-   */
-  default Expiration<T> every(long fromTime, long toTime, TimeUnit unit) {
-    return new EveryExpiration<>(this, fromTime, toTime, unit);
-  }
+    /**
+     * Construct a new Expiration that is composed of a time-based expiration and
+     * this one, such that this expiration is only consulted at most once within
+     * the given time period.
+     * <p>
+     * For instance, if an expiration is expensive, you can use this to only
+     * check it, say, every 5 seconds.
+     *
+     * @param time The time between checks.
+     * @param unit The unit of the time between checks.
+     * @return An expiration that only delegates to this one every so often.
+     */
+    default Expiration<T> every(long time, TimeUnit unit) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-  /**
-   * Test whether the Slot and Poolable object, represented by the given
-   * {@link SlotInfo} object, is still valid, or if the pool should
-   * deallocate it and allocate a replacement.
-   * <p>
-   * If the method throws an exception, then that is taken to mean that the
-   * slot is invalid. The exception will bubble out of the
-   * {@link Pool#claim(Timeout) claim} method, but the mechanism is
-   * implementation specific. For this reason, it is generally advised that
-   * Expirations do not throw exceptions.
-   * <p>
-   * Note that this method can be called as often as several times per
-   * {@link Pool#claim(Timeout) claim}. The performance of this method therefor
-   * has a big influence on the perceived performance of the pool.
-   * <p>
-   * If this implementation ends up being expensive, then the
-   * {@link #every(long, long, TimeUnit) every-combinator} can be used to
-   * construct a new expiration object that only performs the expensive check
-   * every so often.
-   *
-   * @param info An informative representative of the slot being tested.
-   * Never {@code null}.
-   * @return {@code true} if the Slot and Poolable in question should be
-   * deallocated, {@code false} if it is valid and eligible for claiming.
-   * @throws Exception If checking the validity of the Slot or Poolable somehow
-   * went wrong. In this case, the Poolable will be assumed to be expired.
-   */
-  boolean hasExpired(SlotInfo<? extends T> info) throws Exception;
+    /**
+     * Construct a new Expiration that is composed of a time-based expiration and
+     * this one, such that this expiration is only consulted at most once within
+     * a time period based on the given {@code fromTime} and {@code toTime} brackets.
+     * <p>
+     * For instance, if an expiration is expensive, you can use this to only
+     * check it, say, every 5 to 10 seconds.
+     *
+     * @param fromTime The minimum amount of time before a check becomes necessary.
+     * @param toTime The maximum amount of time before a check becomes necessary.
+     * @param unit The unit of the time between checks.
+     * @return An expiration that only delegates to this one every so often.
+     */
+    default Expiration<T> every(long fromTime, long toTime, TimeUnit unit) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    /**
+     * Test whether the Slot and Poolable object, represented by the given
+     * {@link SlotInfo} object, is still valid, or if the pool should
+     * deallocate it and allocate a replacement.
+     * <p>
+     * If the method throws an exception, then that is taken to mean that the
+     * slot is invalid. The exception will bubble out of the
+     * {@link Pool#claim(Timeout) claim} method, but the mechanism is
+     * implementation specific. For this reason, it is generally advised that
+     * Expirations do not throw exceptions.
+     * <p>
+     * Note that this method can be called as often as several times per
+     * {@link Pool#claim(Timeout) claim}. The performance of this method therefor
+     * has a big influence on the perceived performance of the pool.
+     * <p>
+     * If this implementation ends up being expensive, then the
+     * {@link #every(long, long, TimeUnit) every-combinator} can be used to
+     * construct a new expiration object that only performs the expensive check
+     * every so often.
+     *
+     * @param info An informative representative of the slot being tested.
+     * Never {@code null}.
+     * @return {@code true} if the Slot and Poolable in question should be
+     * deallocated, {@code false} if it is valid and eligible for claiming.
+     * @throws Exception If checking the validity of the Slot or Poolable somehow
+     * went wrong. In this case, the Poolable will be assumed to be expired.
+     */
+    boolean hasExpired(SlotInfo<? extends T> info) throws Exception;
 }

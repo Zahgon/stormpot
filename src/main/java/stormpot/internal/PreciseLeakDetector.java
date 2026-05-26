@@ -16,7 +16,6 @@
 package stormpot.internal;
 
 import stormpot.Poolable;
-
 import java.lang.ref.PhantomReference;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
@@ -31,91 +30,83 @@ import java.util.function.ToIntFunction;
  * without first being deallocated by the pool.
  */
 public final class PreciseLeakDetector {
-  private static final ToIntFunction<Object> REF_HASH = obj -> ((CountedPhantomRef<?>) obj).id;
 
-  private final ReferenceQueue<Object> referenceQueue;
-  private final LongAdder leakedObjectCount;
-  private final IdentityHashSet refs;
+    private static final ToIntFunction<Object> REF_HASH = obj -> ((CountedPhantomRef<?>) obj).id;
 
-  /**
-   * Create a new instance.
-   */
-  public PreciseLeakDetector() {
-    referenceQueue = new ReferenceQueue<>();
-    leakedObjectCount = new LongAdder();
-    refs = new IdentityHashSet(REF_HASH);
-  }
+    private final ReferenceQueue<Object> referenceQueue;
 
-  /**
-   * Register the given slot and its contained object with the detector.
-   * <p>
-   * The slot has had an object allocated to it, and is about to be handed over to user code.
-   *
-   * @param slot The slot to register.
-   */
-  public void register(BSlot<?> slot) {
-    Poolable obj = slot.obj;
-    assert obj != null;
-    CountedPhantomRef<Object> ref = new CountedPhantomRef<>(obj, referenceQueue);
-    slot.leakCheck = ref;
-    synchronized (refs) {
-      refs.add(ref);
+    private final LongAdder leakedObjectCount;
+
+    private final IdentityHashSet refs;
+
+    /**
+     * Create a new instance.
+     */
+    public PreciseLeakDetector() {
+        referenceQueue = new ReferenceQueue<>();
+        leakedObjectCount = new LongAdder();
+        refs = new IdentityHashSet(REF_HASH);
     }
-    accumulateLeaks();
-  }
 
-  private void accumulateLeaks() {
-    List<Reference<?>> refsToRemove = null;
-    Reference<?> ref;
-    while ((ref = referenceQueue.poll()) != null) {
-      if (refsToRemove == null) {
-        refsToRemove = new ArrayList<>();
-      }
-      refsToRemove.add(ref);
+    /**
+     * Register the given slot and its contained object with the detector.
+     * <p>
+     * The slot has had an object allocated to it, and is about to be handed over to user code.
+     *
+     * @param slot The slot to register.
+     */
+    public void register(BSlot<?> slot) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    if (refsToRemove != null) {
-      leakedObjectCount.add(refsToRemove.size());
-      synchronized (refs) {
-        for (Reference<?> toRemove : refsToRemove) {
-          refs.remove(toRemove);
+
+    private void accumulateLeaks() {
+        List<Reference<?>> refsToRemove = null;
+        Reference<?> ref;
+        while ((ref = referenceQueue.poll()) != null) {
+            if (refsToRemove == null) {
+                refsToRemove = new ArrayList<>();
+            }
+            refsToRemove.add(ref);
         }
-      }
+        if (refsToRemove != null) {
+            leakedObjectCount.add(refsToRemove.size());
+            synchronized (refs) {
+                for (Reference<?> toRemove : refsToRemove) {
+                    refs.remove(toRemove);
+                }
+            }
+        }
     }
-  }
 
-  /**
-   * Deregister the given slot from the leak detector.
-   * <p>
-   * The object held by the slot has been deallocated by the pool.
-   *
-   * @param slot The slot to deregister.
-   */
-  public void unregister(BSlot<?> slot) {
-    slot.leakCheck.clear();
-    synchronized (refs) {
-      refs.remove(slot.leakCheck);
+    /**
+     * Deregister the given slot from the leak detector.
+     * <p>
+     * The object held by the slot has been deallocated by the pool.
+     *
+     * @param slot The slot to deregister.
+     */
+    public void unregister(BSlot<?> slot) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-    slot.leakCheck = null;
-    accumulateLeaks();
-  }
 
-  /**
-   * Compute a count of the leaked objects that this detector has detected.
-   * @return The number of object leaks observed.
-   */
-  public long countLeakedObjects() {
-    accumulateLeaks();
-    return leakedObjectCount.sum();
-  }
-
-  private static final class CountedPhantomRef<T> extends PhantomReference<T> {
-    private static final AtomicInteger COUNTER = new AtomicInteger();
-
-    private final int id; // This hides in alignment padding on most JVMs, including Lilliput.
-
-    CountedPhantomRef(T referent, ReferenceQueue<? super T> q) {
-      super(referent, q);
-      id = COUNTER.getAndIncrement();
+    /**
+     * Compute a count of the leaked objects that this detector has detected.
+     * @return The number of object leaks observed.
+     */
+    public long countLeakedObjects() {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
-  }
+
+    private static final class CountedPhantomRef<T> extends PhantomReference<T> {
+
+        private static final AtomicInteger COUNTER = new AtomicInteger();
+
+        // This hides in alignment padding on most JVMs, including Lilliput.
+        private final int id;
+
+        CountedPhantomRef(T referent, ReferenceQueue<? super T> q) {
+            super(referent, q);
+            id = COUNTER.getAndIncrement();
+        }
+    }
 }
